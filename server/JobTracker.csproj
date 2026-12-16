@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <TargetFramework>net11.0</TargetFramework>
+    <UseAppHost Condition="'$(RuntimeIdentifier)' == '' And '$(PublishSingleFile)' != 'true'">false</UseAppHost>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <ClientDir>$(MSBuildProjectDirectory)/../client</ClientDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../chrome-extension/extract.js" LogicalName="LinkedInExtract.js" ExcludeFromManifest="true" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.66.0" />
+  </ItemGroup>
+  <Target Name="BuildClient" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec WorkingDirectory="$(ClientDir)" Command="npm ci" Condition="!Exists('$(ClientDir)/node_modules')" />
+    <Exec WorkingDirectory="$(ClientDir)" Command="npm run build" />
+    <ItemGroup>
+      <ClientFile Include="$(ClientDir)/dist/**/*" />
+      <EmbeddedResource Include="@(ClientFile)" Link="%(ClientFile.RecursiveDir)%(ClientFile.Filename)%(ClientFile.Extension)" />
+    </ItemGroup>
+  </Target>
+</Project>

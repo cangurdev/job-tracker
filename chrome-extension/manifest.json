@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Job Tracker – LinkedIn",
+  "version": "1.0.5",
+  "description": "Yerel Job Tracker uygulamasından başlattığınız başvuru taramasını Chrome'da çalıştırır.",
+  "permissions": ["scripting"],
+  "host_permissions": ["https://www.linkedin.com/*"],
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [{
+    "matches": ["http://localhost/*", "http://127.0.0.1/*"],
+    "js": ["bridge.js"]
+  }]
+}

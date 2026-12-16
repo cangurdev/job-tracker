@@ -1,0 +1,8 @@
+.dotnet/
+dotnet-install.ps1
+bin/
+obj/
+release/
+*.db*
+.vs/
+.nuget/
