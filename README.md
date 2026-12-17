@@ -2,6 +2,10 @@
 
 LinkedIn başvurularını yerel bir SQLite veritabanına aktaran ve tarayıcıdan takip etmeyi sağlayan kişisel başvuru takip uygulaması. ASP.NET Core 11, React ve TypeScript ile geliştirildi. Arayüz Vite ile derlenir, LinkedIn taraması Playwright veya isteğe bağlı Chrome uzantısıyla yapılır.
 
+![Job Tracker ana ekranı](docs/screenshot.png)
+
+*Ekran görüntüsünde kurgusal başvuru verileri kullanılmıştır.*
+
 ## Özellikler
 
 - LinkedIn başvurularını önizleyerek aktarabilir, elle başvuru ekleyebilir ve kayıtları düzenleyebilir veya silebilirsiniz.
@@ -35,6 +39,8 @@ Windows'ta proje kökünden PowerShell ile yayın alın. Derleme için yukarıda
 
 Oluşan EXE, çalıştırıldığı bilgisayarda .NET veya Node.js kurulumu gerektirmez. [localhost:5080](http://localhost:5080) adresini açın. Windows'ta iki yöntem aynı varsayılan veritabanını kullanır. Yöntem değiştirirken çalışan sunucuyu kapatın.
 
+EXE konsol penceresi açmadan arka planda çalışır. Sunucuyu durdurmak için Görev Yöneticisi'nde **JobTracker** işlemini sonlandırın. Tarayıcı sekmesini kapattığınızda sunucu çalışmaya devam eder.
+
 ## LinkedIn’den aktarım
 
 1. **LinkedIn’den aktar → Kalıcı profille tara** seçeneğini kullanın. Playwright ayrı bir tarayıcı profili açar. Standart konumda kurulu Chrome kullanılır. Chrome yoksa Edge denenir.
@@ -65,7 +71,8 @@ Arayüzü geliştirirken sunucu çalışıyorsa ikinci terminalde `npm run dev -
 npm run lint --prefix client
 .\publish.ps1
 .\smoke-test.ps1
-.\release\JobTracker.exe --check-linkedin
+$check = Start-Process .\release\JobTracker.exe -ArgumentList '--check-linkedin' -Wait -PassThru
+if ($check.ExitCode -ne 0) { throw 'LinkedIn testi başarısız.' }
 node test-optional-dates.cjs
 ```
 
