@@ -9,7 +9,7 @@ type Entry = {
 }
 type Result = { jobs: Entry[], total: number, partial: boolean, stoppedAtKnown: boolean, activityUpdates: number, workplaceUpdates: number, refreshed?: Job[] }
 
-function scanChrome(signal: AbortSignal, knownIds: string[]) {
+function scanChrome(signal: AbortSignal, knownIds: string[], knownListings: {company: string, position: string}[]) {
   return new Promise<unknown>((resolve, reject) => {
     const timer = window.setTimeout(() => stop(), 310000)
     function cleanup() {
@@ -31,7 +31,7 @@ function scanChrome(signal: AbortSignal, knownIds: string[]) {
     }
     signal.addEventListener('abort', stop)
     window.addEventListener('message', receive)
-    window.postMessage({type:'jobtracker-start', knownIds}, location.origin)
+    window.postMessage({type:'jobtracker-start', knownIds, knownListings}, location.origin)
   })
 }
 
@@ -72,9 +72,20 @@ export function LinkedIn({ jobs, onImport, onNotice }: {
     try {
       if (!result) {
         const suffix = full ? '?full=true' : ''
-        const ids = full ? [] : jobs.flatMap(j => j.linkedInId ? [j.linkedInId] : [])
+        let current = jobs
+        if (!full && useExtension) {
+          try {
+            const response = await fetch('/api/applications', { signal: controller.signal })
+            if (response.ok) current = await response.json() as Job[]
+          } catch (e) {
+            if (controller.signal.aborted) throw e
+          }
+        }
+        const ids = full ? [] : current.flatMap(j => j.linkedInId ? [j.linkedInId] : [])
+        const listings = full ? [] : current.filter(j => !j.linkedInId)
+          .map(j => ({company: j.company, position: j.position}))
         const data: Result = useExtension
-          ? await post('preview' + suffix, controller.signal, await scanChrome(controller.signal, ids))
+          ? await post('preview' + suffix, controller.signal, await scanChrome(controller.signal, ids, listings))
           : await post('scan' + suffix, controller.signal)
         if (data.refreshed) onImport(data.refreshed)
         setResult({...data, jobs:data.jobs.map(j => ({...j, selected: !j.previousCompany}))})

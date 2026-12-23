@@ -18,6 +18,6 @@ if (location.port === '5080' && window.top === window) {
     }
     current.onMessage.addListener(finish)
     current.onDisconnect.addListener(() => finish({error:'Chrome uzantısıyla bağlantı kesildi.'}))
-    current.postMessage({knownIds:event.data.knownIds ?? []})
+    current.postMessage({knownIds:event.data.knownIds ?? [], knownListings:event.data.knownListings ?? []})
   })
 }

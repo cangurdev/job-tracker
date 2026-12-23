@@ -44,6 +44,12 @@ static class LinkedInCheck
         if (!incremental.StoppedAtKnown || incremental.Jobs is not [{ LinkedInId: "123", Activity: LinkedInActivity.Viewed },
             { LinkedInId: "789", Activity: LinkedInActivity.Downloaded }])
             throw new Exception("Expected the new job and activity of the stopping card");
+        var listingProfile = Directory.CreateTempSubdirectory("job-check-").FullName;
+        var knownListing = LinkedInImporter.ListingKey(" atlas ", "DEVELOPER");
+        var incrementalListing = await new LinkedInImporter(listingProfile).Scan(timeout.Token, true,
+            knownKeys: new HashSet<string> { knownListing! });
+        if (!incrementalListing.StoppedAtKnown || incrementalListing.Jobs is not [{ LinkedInId: "123" }])
+            throw new Exception("Expected the scan to stop at the saved listing without a LinkedIn id");
         // Only a returning profile can access the second mock page.
         var result = await new LinkedInImporter(profile).Scan(timeout.Token, true);
         var today = DateOnly.FromDateTime(DateTime.Today);

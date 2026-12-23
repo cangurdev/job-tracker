@@ -31,7 +31,14 @@ static class LinkedInEndpoints
         });
         IResult Preview(ScanResult result, bool full)
         {
-            var known = store.List().Where(j => j.LinkedInId != null).ToDictionary(j => j.LinkedInId!);
+            var known = new Dictionary<string, JobApplication>();
+            var savedListings = new Dictionary<string, JobApplication>();
+            var saved = store.List();
+            foreach (var old in saved)
+            {
+                if (!string.IsNullOrEmpty(old.LinkedInId)) known[old.LinkedInId] = old;
+                else if (LinkedInImporter.ListingKey(old.Company, old.Position) is { } key) savedListings.TryAdd(key, old);
+            }
             var jobs = new List<LinkedInJob>();
             var changes = new List<LinkedInJob>();
             int activityUpdates = 0, workplaceUpdates = 0;
@@ -40,6 +47,11 @@ static class LinkedInEndpoints
             {
                 if (!known.TryGetValue(job.LinkedInId, out var old))
                 {
+                    if (LinkedInImporter.ListingKey(job.Company, job.Position) is { } key && savedListings.ContainsKey(key))
+                    {
+                        if (!full) { stoppedAtKnown = true; break; }
+                        continue;
+                    }
                     jobs.Add(job);
                     continue;
                 }
@@ -77,8 +89,11 @@ static class LinkedInEndpoints
         {
             try
             {
-                var ids = full ? null : store.List().Select(j => j.LinkedInId).OfType<string>().ToHashSet();
-                return Preview(await importer.Scan(token, knownIds: ids), full);
+                var saved = store.List();
+                var ids = full ? null : saved.Select(j => j.LinkedInId).Where(id => !string.IsNullOrEmpty(id)).OfType<string>().ToHashSet();
+                var keys = full ? null : saved.Where(j => string.IsNullOrEmpty(j.LinkedInId))
+                    .Select(j => LinkedInImporter.ListingKey(j.Company, j.Position)).OfType<string>().ToHashSet();
+                return Preview(await importer.Scan(token, knownIds: ids, knownKeys: keys), full);
             }
             catch (ImportException ex) { return Results.BadRequest(new { message = ex.Message }); }
             catch (Exception ex) when (!token.IsCancellationRequested)

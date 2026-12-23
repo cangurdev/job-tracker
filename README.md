@@ -47,7 +47,7 @@ EXE konsol penceresi açmadan arka planda çalışır. Sunucuyu durdurmak için 
 2. İlk taramada açılan pencerede LinkedIn hesabınıza giriş yapın. Gerekirse **Job Tracker → Applied (Başvurulanlar)** sekmesini açın. Sonraki taramalar oturum geçerli olduğu sürece aynı profili kullanır.
 3. Önizlemeyi kontrol edin ve aktarılacak başvuruları kaydedin. Başvuru tarihi isteğe bağlıdır. LinkedIn'in göreli tarihleri yaklaşık olarak hesaplanır.
 
-Normal tarama ilk kayıtlı ilana ulaştığında durur. Daha eski ilanları kontrol etmek veya kayıtlı ilanların eksik konum, çalışma modeli ve etkinlik bilgilerini yenilemek için **Eski kayıtları da kontrol et (tam tarama)** seçeneğini kullanın. İlan kimliği, aynı LinkedIn başvurusunun yeniden eklenmesini önler.
+Normal tarama ilk kayıtlı ilana ulaştığında durur. Daha eski ilanları kontrol etmek veya kayıtlı ilanların eksik konum, çalışma modeli ve etkinlik bilgilerini yenilemek için **Eski kayıtları da kontrol et (tam tarama)** seçeneğini kullanın. İlan kimliği veya şirket/pozisyon eşleşmesi, aynı ilanın yeniden eklenmesini önler.
 
 Mevcut Chrome oturumunuzla taramak için `chrome://extensions` sayfasında **Geliştirici modu → Paketlenmemiş öğe yükle** üzerinden [chrome-extension](chrome-extension/) klasörünü seçin. Aynı Chrome profilinde Job Tracker sayfasını yenileyin ve aktarım penceresinde **Mevcut Chrome oturumu (uzantı)** yöntemini seçin. Uzantı, 5080 portundaki yerel uygulama sayfasından başlatılır.
 

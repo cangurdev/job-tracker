@@ -7,7 +7,19 @@ sealed class LinkedInImporter(string profileRoot)
     const string Tracker = "https://www.linkedin.com/jobs-tracker/?stage=applied";
     readonly SemaphoreSlim gate = new(1, 1);
 
-    public async Task<ScanResult> Scan(CancellationToken token, bool test = false, HashSet<string>? knownIds = null)
+    public static string? ListingKey(string? company, string? position)
+    {
+        static string Normalize(string? value) =>
+            Regex.Replace(value?.Trim() ?? "", @"\s+", " ")
+                .Replace('İ', 'i').Replace('I', 'i').Replace('ı', 'i')
+                .ToLowerInvariant();
+        var companyName = Normalize(company);
+        var title = Normalize(position);
+        return companyName.Length > 0 && title.Length > 0 ? companyName + "\n" + title : null;
+    }
+
+    public async Task<ScanResult> Scan(CancellationToken token, bool test = false, HashSet<string>? knownIds = null,
+        HashSet<string>? knownKeys = null)
     {
         if (!await gate.WaitAsync(0, token)) throw new ImportException("Başka bir aktarım devam ediyor.");
         try
@@ -17,7 +29,7 @@ sealed class LinkedInImporter(string profileRoot)
             var page = context.Pages.FirstOrDefault() ?? await context.NewPageAsync();
             if (test) await LinkedInCheck.Mock(page);
             await page.GotoAsync(Tracker, new() { WaitUntil = WaitUntilState.DOMContentLoaded });
-            return await Read(page, token, knownIds);
+            return await Read(page, token, knownIds, knownKeys);
         }
         finally { gate.Release(); }
     }
@@ -56,7 +68,8 @@ sealed class LinkedInImporter(string profileRoot)
     static bool OnLinkedIn(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri)
         && uri.Scheme == "https" && uri.Host is "www.linkedin.com" or "linkedin.com";
 
-    static async Task<ScanResult> Read(IPage page, CancellationToken token, HashSet<string>? knownIds)
+    static async Task<ScanResult> Read(IPage page, CancellationToken token, HashSet<string>? knownIds,
+        HashSet<string>? knownKeys = null)
     {
         var deadline = DateTime.UtcNow.AddMinutes(5);
         var jobs = new Dictionary<string, LinkedInJob>();
@@ -104,12 +117,19 @@ sealed class LinkedInImporter(string profileRoot)
             var before = jobs.Count;
             foreach (var card in snapshot.Cards)
             {
-                if (card.Position.Length == 0) { partial = true; continue; }
+                if (card.Position.Length == 0)
+                {
+                    if (knownIds?.Contains(card.Id) == true) return new([..jobs.Values], partial, true);
+                    partial = true;
+                    continue;
+                }
                 jobs[card.Id] = jobs.TryGetValue(card.Id, out var old)
                     ? old with { Activity = old.Activity | card.Activity, Location = old.Location ?? card.Location,
                         WorkMode = old.WorkMode ?? card.WorkMode }
                     : card.ToJob();
-                if (knownIds?.Contains(card.Id) == true) return new([..jobs.Values], partial, true);
+                var key = ListingKey(card.Company, card.Position);
+                if (knownIds?.Contains(card.Id) == true || (key != null && knownKeys?.Contains(key) == true))
+                    return new([..jobs.Values], partial, true);
             }
             if (jobs.Count > before) { idle = 0; pendingNext = false; }
             else idle++;

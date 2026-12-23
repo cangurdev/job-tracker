@@ -6,9 +6,10 @@ chrome.runtime.onConnect.addListener(port => {
       !['http://localhost:5080','http://127.0.0.1:5080'].includes(port.sender.origin)) return
   const controller = new AbortController()
   port.onDisconnect.addListener(() => controller.abort())
-  function start({knownIds}) {
+  function start({knownIds, knownListings}) {
     port.onMessage.removeListener(start)
-    scan(controller.signal, new Set(knownIds)).catch(() => ({error:'Tarama durdu. LinkedIn sekmesini açık tutup yeniden deneyin.'}))
+    const keys = new Set((knownListings ?? []).map(x => listingKey(x.company, x.position)).filter(Boolean))
+    scan(controller.signal, new Set(knownIds ?? []), keys).catch(() => ({error:'Tarama durdu. LinkedIn sekmesini açık tutup yeniden deneyin.'}))
     .then(result => {
       if (!controller.signal.aborted) {
         chrome.tabs.update(port.sender.tab.id, {active:true}).catch(() => {})
@@ -19,7 +20,15 @@ chrome.runtime.onConnect.addListener(port => {
   port.onMessage.addListener(start)
 })
 
-async function scan(signal, knownIds) {
+function listingKey(company, position) {
+  const clean = value => (value || '').trim().replace(/\s+/g,' ')
+    .replace(/[İIı]/g,'i').toLowerCase()
+  const companyName = clean(company)
+  const title = clean(position)
+  return companyName && title ? companyName + '\n' + title : null
+}
+
+async function scan(signal, knownIds, knownKeys = new Set()) {
   const tab = await chrome.tabs.create({url:tracker})
   const target = {tabId:tab.id}
   const cards = new Map()
@@ -47,7 +56,9 @@ async function scan(signal, knownIds) {
     for (const card of page.Cards) {
       card.Activity |= cards.get(card.Id)?.Activity ?? 0
       cards.set(card.Id,card)
-      if (knownIds.has(card.Id)) return {...result(false), stoppedAtKnown:true}
+      const key = listingKey(card.Company, card.Position)
+      if (knownIds.has(card.Id) || (key && knownKeys.has(key)))
+        return {...result(false), stoppedAtKnown:true}
     }
     if (before !== cards.size) { idle = 0; pending = false; continue }
     idle++

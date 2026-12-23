@@ -144,6 +144,20 @@ async function test() {
     assert.equal(await page.getByText(/örnek veri/i).count(),0)
     assert.deepEqual(await (await page.request.get(base+'/api/applications')).json(),[])
     console.log('OK: cancel, delete one, stale list protection and delete all with filters')
+    const manual = await (await page.request.post(base+'/api/applications',{data:{company:'Bilgi Şirket',position:'Yazılım Uzmanı',appliedOn:null,status:'applied'}})).json()
+    assert.equal(manual.linkedInId,null)
+    const savedListingCards = [
+      {Id:'60001',Company:'Yeni',Position:'Yeni İlan',Date:''},
+      {Id:'60002',Company:'BİLGİ ŞİRKET',Position:'YAZILIM UZMANI',Date:''},
+      {Id:'60003',Company:'Eski',Position:'Sonraki',Date:''}
+    ]
+    const incrementalListing = await (await page.request.post(base+'/api/linkedin/preview',{headers,data:{cards:savedListingCards}})).json()
+    assert.equal(incrementalListing.stoppedAtKnown,true)
+    assert.deepEqual(incrementalListing.jobs.map(j=>j.linkedInId),['60001'])
+    const fullListing = await (await page.request.post(base+'/api/linkedin/preview?full=true',{headers,data:{cards:savedListingCards}})).json()
+    assert.equal(fullListing.stoppedAtKnown,false)
+    assert.deepEqual(fullListing.jobs.map(j=>j.linkedInId),['60001','60003'])
+    console.log('OK: scan stops at saved listing by company/position unless full scan is selected')
   } finally {
     await browser?.close()
     if (app.exitCode===null) { app.kill(); await once(app,'exit') }
